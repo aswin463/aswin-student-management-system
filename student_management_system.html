@@ -1,0 +1,696 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --accent: #1D9E75;
+    --accent-light: #E1F5EE;
+    --accent-dark: #085041;
+    --danger: #E24B4A;
+    --danger-light: #FCEBEB;
+    --warn: #BA7517;
+    --warn-light: #FAEEDA;
+    --blue: #378ADD;
+    --blue-light: #E6F1FB;
+  }
+  body { font-family: 'Courier New', Courier, monospace; background: var(--color-background-tertiary); min-height: 100vh; }
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; gap: 0; }
+  .sidebar { background: var(--color-background-primary); border-right: 0.5px solid var(--color-border-tertiary); padding: 0; display: flex; flex-direction: column; }
+  .sidebar-header { padding: 20px 16px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .sidebar-header h1 { font-size: 13px; font-weight: 500; color: var(--accent-dark); letter-spacing: 0.05em; text-transform: uppercase; }
+  .sidebar-header p { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; font-family: sans-serif; }
+  .menu-item { display: flex; align-items: center; gap: 10px; padding: 11px 16px; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); font-family: sans-serif; font-weight: 400; border-left: 2px solid transparent; transition: all 0.15s; }
+  .menu-item:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .menu-item.active { background: var(--accent-light); color: var(--accent-dark); border-left-color: var(--accent); font-weight: 500; }
+  .menu-item i { font-size: 16px; width: 18px; }
+  .count-badge { margin-left: auto; background: var(--color-background-secondary); color: var(--color-text-secondary); font-size: 11px; padding: 2px 7px; border-radius: 10px; border: 0.5px solid var(--color-border-tertiary); }
+  .menu-item.active .count-badge { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sidebar-footer { margin-top: auto; padding: 12px 16px; border-top: 0.5px solid var(--color-border-tertiary); font-size: 11px; color: var(--color-text-secondary); font-family: sans-serif; }
+  .main { padding: 24px; overflow-y: auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); font-family: sans-serif; }
+  .page-sub { font-size: 12px; color: var(--color-text-secondary); font-family: 'Courier New', monospace; margin-top: 2px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--border-radius-md); font-size: 13px; cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-family: sans-serif; transition: all 0.15s; }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn-danger { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--color-text-secondary); font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-value { font-size: 24px; font-weight: 500; color: var(--color-text-primary); margin-top: 4px; font-family: 'Courier New', monospace; }
+  .stat-icon { font-size: 20px; color: var(--accent); margin-bottom: 6px; }
+  .table-wrap { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-family: sans-serif; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary); font-weight: 500; padding: 10px 14px; text-align: left; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  td { padding: 11px 14px; font-size: 13px; color: var(--color-text-primary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--color-background-secondary); }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--color-text-secondary); font-family: sans-serif; }
+  .empty-state i { font-size: 36px; display: block; margin-bottom: 10px; color: var(--color-border-tertiary); }
+  .empty-state p { font-size: 14px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
+  .form-group input, .form-group select { padding: 9px 12px; font-size: 13px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-family: 'Courier New', monospace; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(29,158,117,0.15); }
+  .form-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 20px; margin-bottom: 20px; }
+  .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; font-family: sans-serif; }
+  .badge-green { background: var(--accent-light); color: var(--accent-dark); }
+  .badge-red { background: var(--danger-light); color: var(--danger); }
+  .badge-blue { background: var(--blue-light); color: #0C447C; }
+  .badge-amber { background: var(--warn-light); color: var(--warn); }
+  .msg { padding: 10px 14px; border-radius: var(--border-radius-md); font-size: 13px; font-family: sans-serif; margin-bottom: 14px; display: none; }
+  .msg.show { display: block; }
+  .msg-success { background: var(--accent-light); color: var(--accent-dark); border: 0.5px solid var(--accent); }
+  .msg-error { background: var(--danger-light); color: var(--danger); border: 0.5px solid var(--danger); }
+  .search-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .search-bar input { flex: 1; padding: 8px 12px; font-size: 13px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-family: sans-serif; }
+  .search-bar input:focus { outline: none; border-color: var(--accent); }
+  .terminal-log { background: #1a1a1a; color: #a3f7bf; border-radius: var(--border-radius-md); padding: 14px; font-size: 12px; line-height: 1.8; max-height: 280px; overflow-y: auto; margin-top: 16px; }
+  .log-line { display: block; }
+  .log-dim { color: #555; }
+  .log-ok { color: #4ade80; }
+  .log-err { color: #f87171; }
+  .log-info { color: #60a5fa; }
+  .action-btns { display: flex; gap: 6px; }
+  .icon-btn { background: none; border: none; cursor: pointer; padding: 4px 6px; border-radius: 4px; color: var(--color-text-secondary); font-size: 15px; }
+  .icon-btn:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .icon-btn.del:hover { background: var(--danger-light); color: var(--danger); }
+  .icon-btn.edit:hover { background: var(--blue-light); color: var(--blue); }
+</style>
+<h2 class="sr-only">Student Management System — add, update, delete, and display student records with persistent storage</h2>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h1>SMS v1.0</h1>
+      <p>Student Management System</p>
+    </div>
+    <div id="menu">
+      <div class="menu-item active" data-page="dashboard" onclick="nav('dashboard')">
+        <i class="ti ti-layout-dashboard" aria-hidden="true"></i> Dashboard
+      </div>
+      <div class="menu-item" data-page="add" onclick="nav('add')">
+        <i class="ti ti-user-plus" aria-hidden="true"></i> Add Student
+      </div>
+      <div class="menu-item" data-page="list" onclick="nav('list')">
+        <i class="ti ti-users" aria-hidden="true"></i> All Students
+        <span class="count-badge" id="nav-count">0</span>
+      </div>
+      <div class="menu-item" data-page="update" onclick="nav('update')">
+        <i class="ti ti-edit" aria-hidden="true"></i> Update Record
+      </div>
+      <div class="menu-item" data-page="delete" onclick="nav('delete')">
+        <i class="ti ti-trash" aria-hidden="true"></i> Delete Record
+      </div>
+      <div class="menu-item" data-page="search" onclick="nav('search')">
+        <i class="ti ti-search" aria-hidden="true"></i> Search
+      </div>
+      <div class="menu-item" data-page="log" onclick="nav('log')">
+        <i class="ti ti-terminal" aria-hidden="true"></i> Activity Log
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      File: students.json<br>
+      Records: <span id="footer-count">0</span> stored
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">$ ./sms --status</div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon"><i class="ti ti-users" aria-hidden="true"></i></div>
+          <div class="stat-label">Total Students</div>
+          <div class="stat-value" id="stat-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--blue)"><i class="ti ti-school" aria-hidden="true"></i></div>
+          <div class="stat-label">Departments</div>
+          <div class="stat-value" id="stat-dept">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--warn)"><i class="ti ti-award" aria-hidden="true"></i></div>
+          <div class="stat-label">Avg GPA</div>
+          <div class="stat-value" id="stat-gpa">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--danger)"><i class="ti ti-activity" aria-hidden="true"></i></div>
+          <div class="stat-label">Log Entries</div>
+          <div class="stat-value" id="stat-log">0</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Department</th><th>Year</th><th>GPA</th><th>Status</th></tr>
+          </thead>
+          <tbody id="dash-table">
+            <tr><td colspan="6"><div class="empty-state"><i class="ti ti-database-off"></i><p>No records. Add a student to begin.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ADD -->
+    <div class="page" id="page-add">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Add Student</div>
+          <div class="page-sub">$ ./sms --add</div>
+        </div>
+      </div>
+      <div id="msg-add" class="msg"></div>
+      <div class="form-card">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student ID</label>
+            <input id="add-id" type="text" placeholder="e.g. STU2024001" />
+          </div>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input id="add-name" type="text" placeholder="e.g. Arjun Sharma" />
+          </div>
+          <div class="form-group">
+            <label>Department</label>
+            <select id="add-dept">
+              <option value="">— Select —</option>
+              <option>Computer Science</option>
+              <option>Mechanical Engineering</option>
+              <option>Electronics & Communication</option>
+              <option>Civil Engineering</option>
+              <option>Information Technology</option>
+              <option>Mathematics</option>
+              <option>Physics</option>
+              <option>Chemistry</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Year</label>
+            <select id="add-year">
+              <option value="">— Select —</option>
+              <option>1st Year</option>
+              <option>2nd Year</option>
+              <option>3rd Year</option>
+              <option>4th Year</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>GPA (0.0 – 10.0)</label>
+            <input id="add-gpa" type="number" min="0" max="10" step="0.1" placeholder="e.g. 8.5" />
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input id="add-email" type="email" placeholder="e.g. arjun@college.edu" />
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="add-phone" type="text" placeholder="e.g. 9876543210" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="add-status">
+              <option>Active</option>
+              <option>On Leave</option>
+              <option>Graduated</option>
+              <option>Suspended</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addStudent()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Save Record</button>
+          <button class="btn" onclick="clearAdd()"><i class="ti ti-x" aria-hidden="true"></i> Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <div class="page" id="page-list">
+      <div class="page-header">
+        <div>
+          <div class="page-title">All Students</div>
+          <div class="page-sub">$ ./sms --display-all</div>
+        </div>
+        <button class="btn btn-primary" onclick="nav('add')"><i class="ti ti-plus" aria-hidden="true"></i> Add New</button>
+      </div>
+      <div class="search-bar">
+        <input id="list-search" type="text" placeholder="Filter by name, ID, or department..." oninput="renderList()" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Department</th><th>Year</th><th>GPA</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="list-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- UPDATE -->
+    <div class="page" id="page-update">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Update Record</div>
+          <div class="page-sub">$ ./sms --update</div>
+        </div>
+      </div>
+      <div id="msg-update" class="msg"></div>
+      <div class="form-card">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Find Student by ID</label>
+          <div style="display:flex;gap:10px">
+            <input id="upd-search-id" type="text" placeholder="Enter Student ID..." style="flex:1;padding:9px 12px;font-size:13px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);font-family:'Courier New',monospace;" />
+            <button class="btn" onclick="loadForUpdate()"><i class="ti ti-search" aria-hidden="true"></i> Load</button>
+          </div>
+        </div>
+      </div>
+      <div id="upd-form" style="display:none">
+        <div class="form-card">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Student ID</label>
+              <input id="upd-id" type="text" disabled style="opacity:0.5;" />
+            </div>
+            <div class="form-group">
+              <label>Full Name</label>
+              <input id="upd-name" type="text" />
+            </div>
+            <div class="form-group">
+              <label>Department</label>
+              <select id="upd-dept">
+                <option>Computer Science</option>
+                <option>Mechanical Engineering</option>
+                <option>Electronics & Communication</option>
+                <option>Civil Engineering</option>
+                <option>Information Technology</option>
+                <option>Mathematics</option>
+                <option>Physics</option>
+                <option>Chemistry</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Year</label>
+              <select id="upd-year">
+                <option>1st Year</option>
+                <option>2nd Year</option>
+                <option>3rd Year</option>
+                <option>4th Year</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>GPA</label>
+              <input id="upd-gpa" type="number" min="0" max="10" step="0.1" />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input id="upd-email" type="email" />
+            </div>
+            <div class="form-group">
+              <label>Phone</label>
+              <input id="upd-phone" type="text" />
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="upd-status">
+                <option>Active</option>
+                <option>On Leave</option>
+                <option>Graduated</option>
+                <option>Suspended</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="saveUpdate()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Update Record</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DELETE -->
+    <div class="page" id="page-delete">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Delete Record</div>
+          <div class="page-sub">$ ./sms --delete</div>
+        </div>
+      </div>
+      <div id="msg-delete" class="msg"></div>
+      <div class="form-card">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Find Student by ID</label>
+          <div style="display:flex;gap:10px">
+            <input id="del-id" type="text" placeholder="Enter Student ID to delete..." style="flex:1;padding:9px 12px;font-size:13px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);font-family:'Courier New',monospace;" />
+            <button class="btn btn-danger" onclick="deleteStudent()"><i class="ti ti-trash" aria-hidden="true"></i> Delete</button>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Year</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="del-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="page" id="page-search">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Search</div>
+          <div class="page-sub">$ ./sms --search</div>
+        </div>
+      </div>
+      <div class="search-bar">
+        <input id="search-q" type="text" placeholder="Search by name, ID, department, year..." oninput="doSearch()" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Year</th><th>GPA</th><th>Status</th></tr></thead>
+          <tbody id="search-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="page" id="page-log">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Activity Log</div>
+          <div class="page-sub">$ tail -f sms.log</div>
+        </div>
+        <button class="btn" onclick="clearLog()"><i class="ti ti-trash" aria-hidden="true"></i> Clear Log</button>
+      </div>
+      <div id="terminal-log" class="terminal-log">
+        <span class="log-line log-dim">[SMS] System initialized. Ready.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let students = [];
+let logs = [];
+
+async function save() {
+  try {
+    await window.storage.set('sms-students', JSON.stringify(students));
+    await window.storage.set('sms-logs', JSON.stringify(logs));
+  } catch(e) {}
+}
+
+async function load() {
+  try {
+    const s = await window.storage.get('sms-students');
+    if (s) students = JSON.parse(s.value);
+  } catch(e) {}
+  try {
+    const l = await window.storage.get('sms-logs');
+    if (l) logs = JSON.parse(l.value);
+  } catch(e) {}
+}
+
+function ts() { return new Date().toLocaleTimeString('en-IN', {hour12: false}); }
+
+function addLog(msg, type='ok') {
+  logs.unshift({ msg, type, time: ts() });
+  if(logs.length > 100) logs.pop();
+  renderLog();
+  save();
+}
+
+function renderLog() {
+  const el = document.getElementById('terminal-log');
+  if (!logs.length) { el.innerHTML = '<span class="log-line log-dim">[SMS] No entries yet.</span>'; return; }
+  el.innerHTML = logs.map(l =>
+    `<span class="log-line log-${l.type}">[${l.time}] ${l.msg}</span>`
+  ).join('\n');
+  document.getElementById('stat-log').textContent = logs.length;
+}
+
+function statusBadge(s) {
+  const map = { Active:'green', Graduated:'blue', 'On Leave':'amber', Suspended:'red' };
+  return `<span class="badge badge-${map[s]||'green'}">${s}</span>`;
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = students.length;
+  document.getElementById('footer-count').textContent = students.length;
+  document.getElementById('nav-count').textContent = students.length;
+  const depts = new Set(students.map(s => s.dept)).size;
+  document.getElementById('stat-dept').textContent = depts || 0;
+  if (students.length) {
+    const avg = students.reduce((a,b) => a + parseFloat(b.gpa||0), 0) / students.length;
+    document.getElementById('stat-gpa').textContent = avg.toFixed(1);
+  } else {
+    document.getElementById('stat-gpa').textContent = '—';
+  }
+}
+
+function renderDash() {
+  const tbody = document.getElementById('dash-table');
+  if (!students.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="ti ti-database-off"></i><p>No records. Add a student to begin.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = students.slice(0,8).map(s => `
+    <tr>
+      <td><code style="font-size:12px;color:var(--accent-dark)">${s.id}</code></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="color:var(--color-text-secondary)">${s.dept}</td>
+      <td style="color:var(--color-text-secondary)">${s.year}</td>
+      <td><b>${s.gpa}</b></td>
+      <td>${statusBadge(s.status)}</td>
+    </tr>`).join('');
+}
+
+function renderList() {
+  const q = (document.getElementById('list-search').value || '').toLowerCase();
+  const filtered = students.filter(s =>
+    s.id.toLowerCase().includes(q) ||
+    s.name.toLowerCase().includes(q) ||
+    s.dept.toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('list-table');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="ti ti-search-off"></i><p>No students found.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(s => `
+    <tr>
+      <td><code style="font-size:12px;color:var(--accent-dark)">${s.id}</code></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="color:var(--color-text-secondary)">${s.dept}</td>
+      <td style="color:var(--color-text-secondary)">${s.year}</td>
+      <td><b>${s.gpa}</b></td>
+      <td>${statusBadge(s.status)}</td>
+      <td>
+        <div class="action-btns">
+          <button class="icon-btn edit" title="Edit" onclick="quickEdit('${s.id}')"><i class="ti ti-edit"></i></button>
+          <button class="icon-btn del" title="Delete" onclick="quickDel('${s.id}')"><i class="ti ti-trash"></i></button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function renderDelTable() {
+  const tbody = document.getElementById('del-table');
+  if (!students.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="ti ti-trash-off"></i><p>No records to delete.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = students.map(s => `
+    <tr>
+      <td><code style="font-size:12px;color:var(--accent-dark)">${s.id}</code></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="color:var(--color-text-secondary)">${s.dept}</td>
+      <td style="color:var(--color-text-secondary)">${s.year}</td>
+      <td>${statusBadge(s.status)}</td>
+      <td><button class="icon-btn del" onclick="quickDel('${s.id}')"><i class="ti ti-trash"></i></button></td>
+    </tr>`).join('');
+}
+
+function doSearch() {
+  const q = (document.getElementById('search-q').value || '').toLowerCase();
+  const filtered = !q ? students : students.filter(s =>
+    s.id.toLowerCase().includes(q) ||
+    s.name.toLowerCase().includes(q) ||
+    s.dept.toLowerCase().includes(q) ||
+    s.year.toLowerCase().includes(q) ||
+    (s.status||'').toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('search-table');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="ti ti-search-off"></i><p>${q ? 'No results for "'+q+'".' : 'Start typing to search.'}</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(s => `
+    <tr>
+      <td><code style="font-size:12px;color:var(--accent-dark)">${s.id}</code></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="color:var(--color-text-secondary)">${s.dept}</td>
+      <td style="color:var(--color-text-secondary)">${s.year}</td>
+      <td><b>${s.gpa}</b></td>
+      <td>${statusBadge(s.status)}</td>
+    </tr>`).join('');
+}
+
+function showMsg(id, msg, type='success') {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = `msg msg-${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function addStudent() {
+  const id = document.getElementById('add-id').value.trim();
+  const name = document.getElementById('add-name').value.trim();
+  const dept = document.getElementById('add-dept').value;
+  const year = document.getElementById('add-year').value;
+  const gpa = document.getElementById('add-gpa').value;
+  const email = document.getElementById('add-email').value.trim();
+  const phone = document.getElementById('add-phone').value.trim();
+  const status = document.getElementById('add-status').value;
+  if (!id || !name || !dept || !year || !gpa) {
+    showMsg('msg-add', 'ERROR: ID, Name, Department, Year, and GPA are required.', 'error');
+    addLog(`Add failed — missing required fields`, 'err');
+    return;
+  }
+  if (students.find(s => s.id === id)) {
+    showMsg('msg-add', `ERROR: Student ID "${id}" already exists.`, 'error');
+    addLog(`Add failed — duplicate ID: ${id}`, 'err');
+    return;
+  }
+  const student = { id, name, dept, year, gpa: parseFloat(gpa).toFixed(1), email, phone, status };
+  students.push(student);
+  save();
+  updateAll();
+  showMsg('msg-add', `SUCCESS: Student "${name}" (${id}) added successfully.`);
+  addLog(`Student added: ${name} [${id}] — ${dept}, ${year}`, 'ok');
+  clearAdd();
+}
+
+function clearAdd() {
+  ['add-id','add-name','add-gpa','add-email','add-phone'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('add-dept').value='';
+  document.getElementById('add-year').value='';
+  document.getElementById('add-status').value='Active';
+}
+
+function loadForUpdate() {
+  const id = document.getElementById('upd-search-id').value.trim();
+  const s = students.find(x => x.id === id);
+  if (!s) {
+    showMsg('msg-update', `ERROR: Student ID "${id}" not found.`, 'error');
+    document.getElementById('upd-form').style.display = 'none';
+    return;
+  }
+  document.getElementById('upd-id').value = s.id;
+  document.getElementById('upd-name').value = s.name;
+  document.getElementById('upd-dept').value = s.dept;
+  document.getElementById('upd-year').value = s.year;
+  document.getElementById('upd-gpa').value = s.gpa;
+  document.getElementById('upd-email').value = s.email || '';
+  document.getElementById('upd-phone').value = s.phone || '';
+  document.getElementById('upd-status').value = s.status || 'Active';
+  document.getElementById('upd-form').style.display = 'block';
+}
+
+function saveUpdate() {
+  const id = document.getElementById('upd-id').value;
+  const idx = students.findIndex(s => s.id === id);
+  if (idx === -1) return;
+  students[idx] = {
+    id,
+    name: document.getElementById('upd-name').value.trim(),
+    dept: document.getElementById('upd-dept').value,
+    year: document.getElementById('upd-year').value,
+    gpa: parseFloat(document.getElementById('upd-gpa').value).toFixed(1),
+    email: document.getElementById('upd-email').value.trim(),
+    phone: document.getElementById('upd-phone').value.trim(),
+    status: document.getElementById('upd-status').value,
+  };
+  save();
+  updateAll();
+  showMsg('msg-update', `SUCCESS: Record for "${students[idx].name}" (${id}) updated.`);
+  addLog(`Record updated: ${students[idx].name} [${id}]`, 'info');
+  document.getElementById('upd-form').style.display = 'none';
+  document.getElementById('upd-search-id').value = '';
+}
+
+function deleteStudent() {
+  const id = document.getElementById('del-id').value.trim();
+  const idx = students.findIndex(s => s.id === id);
+  if (idx === -1) {
+    showMsg('msg-delete', `ERROR: Student ID "${id}" not found.`, 'error');
+    addLog(`Delete failed — ID not found: ${id}`, 'err');
+    return;
+  }
+  const name = students[idx].name;
+  students.splice(idx, 1);
+  save();
+  updateAll();
+  document.getElementById('del-id').value = '';
+  showMsg('msg-delete', `SUCCESS: Student "${name}" (${id}) deleted.`);
+  addLog(`Student deleted: ${name} [${id}]`, 'err');
+}
+
+function quickDel(id) {
+  const idx = students.findIndex(s => s.id === id);
+  if (idx === -1) return;
+  const name = students[idx].name;
+  if (!confirm(`Delete student "${name}" (${id})? This cannot be undone.`)) return;
+  students.splice(idx, 1);
+  save();
+  updateAll();
+  addLog(`Student deleted: ${name} [${id}]`, 'err');
+}
+
+function quickEdit(id) {
+  document.getElementById('upd-search-id').value = id;
+  nav('update');
+  setTimeout(() => loadForUpdate(), 50);
+}
+
+function clearLog() {
+  logs = [];
+  save();
+  renderLog();
+}
+
+function updateAll() {
+  updateStats();
+  renderDash();
+  renderList();
+  renderDelTable();
+  doSearch();
+}
+
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelector(`.menu-item[data-page="${page}"]`).classList.add('active');
+  if (page === 'list') renderList();
+  if (page === 'delete') renderDelTable();
+  if (page === 'log') renderLog();
+  if (page === 'search') doSearch();
+}
+
+(async () => {
+  await load();
+  updateAll();
+  renderLog();
+  addLog('System initialized — data loaded from storage', 'info');
+})();
+</script>
